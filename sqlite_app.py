@@ -7,6 +7,8 @@
 import sqlite3
 import json
 import os
+import re
+from collections import Counter
 from uuid import uuid4
 
 
@@ -583,21 +585,53 @@ def delete_commit():
 
 # *** ANALYTICAL FEATURES ***
 
-# These functions will be implemented during group collaboration.
-
 def commit_message_analysis():
-
-    print("\nCommit Message Analysis - Coming Soon!")
+    print("\n--- Commit Message Analysis ---")
+    cursor.execute("SELECT message FROM Commits WHERE message IS NOT NULL")
+    words = Counter()
+    messages = 0
+    for (message,) in cursor:
+        if message.strip():
+            messages += 1
+            words.update(re.findall(r"[a-z0-9]+", message.lower()))
+    print("Non-empty commit messages:", messages)
+    print("Total words:", sum(words.values()))
+    if not words:
+        print("No words found.")
+    for word, count in sorted(words.items(), key=lambda item: (-item[1], item[0]))[:10]:
+        print(f"{word}: {count}")
 
 
 def most_active_contributors():
-
-    print("\nMost Active Contributors - Coming Soon!")
+    print("\n--- Most Active Contributors ---")
+    cursor.execute("""
+        SELECT c.name, c.email, COUNT(m.commit_id) AS total
+        FROM Contributors c JOIN Commits m
+        ON c.contributor_id = m.contributor_id
+        GROUP BY c.contributor_id
+        ORDER BY total DESC, c.name, c.email LIMIT 10
+    """)
+    rows = cursor.fetchall()
+    if not rows:
+        print("No contributor activity found.")
+    for name, email, total in rows:
+        print(f"{name} ({email}): {total} commits")
 
 
 def most_active_repositories():
-
-    print("\nMost Active Repositories - Coming Soon!")
+    print("\n--- Most Active Repositories ---")
+    cursor.execute("""
+        SELECT r.name, COUNT(cr.commit_id) AS total
+        FROM Repositories r JOIN Commit_Repositories cr
+        ON r.repository_id = cr.repository_id
+        GROUP BY r.repository_id
+        ORDER BY total DESC, r.name LIMIT 10
+    """)
+    rows = cursor.fetchall()
+    if not rows:
+        print("No repository activity found.")
+    for name, total in rows:
+        print(f"{name}: {total} commits")
 
 
 # *** INTERACTIVE MENU ***
