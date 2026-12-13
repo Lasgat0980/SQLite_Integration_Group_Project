@@ -586,52 +586,104 @@ def delete_commit():
 # *** ANALYTICAL FEATURES ***
 
 def commit_message_analysis():
+
     print("\n--- Commit Message Analysis ---")
-    cursor.execute("SELECT message FROM Commits WHERE message IS NOT NULL")
-    words = Counter()
-    messages = 0
-    for (message,) in cursor:
-        if message.strip():
-            messages += 1
-            words.update(re.findall(r"[a-z0-9]+", message.lower()))
-    print("Non-empty commit messages:", messages)
-    print("Total words:", sum(words.values()))
-    if not words:
-        print("No words found.")
-    for word, count in sorted(words.items(), key=lambda item: (-item[1], item[0]))[:10]:
-        print(f"{word}: {count}")
+
+    try:
+
+        # Retrieve all non-null commit messages
+        cursor.execute(
+            "SELECT message FROM Commits WHERE message IS NOT NULL"
+        )
+
+        words = Counter()
+        messages = 0
+
+        # Count non-empty messages and individual word occurrences
+        for (message,) in cursor:
+
+            if message.strip():
+                messages += 1
+                words.update(re.findall(r"[a-z0-9]+", message.lower()))
+
+        print("Non-empty commit messages:", messages)
+        print("Total words:", sum(words.values()))
+
+        if not words:
+            print("No words found.")
+
+        # Display the 10 most frequently used words
+        for word, count in sorted(
+            words.items(),
+            key=lambda item: (-item[1], item[0])
+        )[:10]:
+
+            print(f"{word}: {count}")
+
+    except Exception as error:
+
+        print("Commit message analysis error:", error)
 
 
 def most_active_contributors():
+
     print("\n--- Most Active Contributors ---")
-    cursor.execute("""
-        SELECT c.name, c.email, COUNT(m.commit_id) AS total
-        FROM Contributors c JOIN Commits m
-        ON c.contributor_id = m.contributor_id
-        GROUP BY c.contributor_id
-        ORDER BY total DESC, c.name, c.email LIMIT 10
-    """)
-    rows = cursor.fetchall()
-    if not rows:
-        print("No contributor activity found.")
-    for name, email, total in rows:
-        print(f"{name} ({email}): {total} commits")
+
+    try:
+
+        # Join contributors and commits to calculate commit totals
+        cursor.execute("""
+            SELECT c.name, c.email, COUNT(m.commit_id) AS total
+            FROM Contributors c JOIN Commits m
+            ON c.contributor_id = m.contributor_id
+            GROUP BY c.contributor_id
+            ORDER BY total DESC, c.name, c.email LIMIT 10
+        """)
+
+        rows = cursor.fetchall()
+
+        if not rows:
+            print("No contributor activity found.")
+
+        # Display the top 10 contributors
+        for name, email, total in rows:
+
+            print(f"{name} ({email}): {total} commits")
+
+    except Exception as error:
+
+        print("Contributor analysis error:", error)
 
 
 def most_active_repositories():
+
     print("\n--- Most Active Repositories ---")
-    cursor.execute("""
-        SELECT r.name, COUNT(cr.commit_id) AS total
-        FROM Repositories r JOIN Commit_Repositories cr
-        ON r.repository_id = cr.repository_id
-        GROUP BY r.repository_id
-        ORDER BY total DESC, r.name LIMIT 10
-    """)
-    rows = cursor.fetchall()
-    if not rows:
-        print("No repository activity found.")
-    for name, total in rows:
-        print(f"{name}: {total} commits")
+
+    try:
+
+        # Join repositories and commit relationships
+        # to calculate the total commits per repository
+        cursor.execute("""
+            SELECT r.name, COUNT(cr.commit_id) AS total
+            FROM Repositories r JOIN Commit_Repositories cr
+            ON r.repository_id = cr.repository_id
+            GROUP BY r.repository_id
+            ORDER BY total DESC, r.name LIMIT 10
+        """)
+
+        rows = cursor.fetchall()
+
+        if not rows:
+            print("No repository activity found.")
+
+        # Display the top 10 repositories
+        for name, total in rows:
+
+            print(f"{name}: {total} commits")
+
+    except Exception as error:
+
+        print("Repository analysis error:", error)
 
 
 # *** INTERACTIVE MENU ***
